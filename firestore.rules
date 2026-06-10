@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // Global Safety Net
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entities Validation Helpers
+    // -------------------------------------------------------------------------
+
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 256 &&
+             data.displayName is string && data.displayName.size() <= 128 &&
+             data.photoURL is string && data.photoURL.size() <= 1024 &&
+             data.role in ['USER', 'PROVIDER', 'ADMIN'] &&
+             data.uid == request.auth.uid;
+    }
+
+    function isValidServiceProvider(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.category is string && data.category.size() <= 64 &&
+             data.bio is string && data.bio.size() <= 2000 &&
+             data.availability is string && data.availability.size() <= 500 &&
+             data.verified is bool &&
+             data.rating is number &&
+             data.reviewCount is int &&
+             data.hourlyRate is number &&
+             data.skills is list && data.skills.size() <= 20;
+    }
+
+    function isValidServiceRequest(data) {
+       return data.customerId is string && data.customerId.size() <= 128 &&
+              data.status in ['PENDING', 'ACCEPTED', 'COMPLETED', 'CANCELLED'] &&
+              data.category is string && data.category.size() <= 64 &&
+              data.description is string && data.description.size() <= 2000 &&
+              data.location is string && data.location.size() <= 500;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // Basic profiles are public within the app
+      
+      allow create: if isOwner(userId) && isValidUserProfile(incoming()) &&
+                      incoming().keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+                      incoming().keys().size() == 7 &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) && isValidUserProfile(incoming()) &&
+                      incoming().updatedAt == request.time &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().role == existing().role && // Role cannot be changed by user after creation
+                      // Action: Standard Update
+                      incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'phoneNumber', 'updatedAt']);
+    }
+
+    match /providers/{providerId} {
+      allow read: if true; // Service listings are public
+      
+      allow create: if isSignedIn() && isOwner(providerId) && isValidServiceProvider(incoming()) &&
+                      incoming().uid == request.auth.uid &&
+                      incoming().verified == false && // Cannot self-verify
+                      incoming().rating == 5 && // Initial rating
+                      incoming().reviewCount == 0;
+
+      allow update: if isSignedIn() && isOwner(providerId) && isValidServiceProvider(incoming()) &&
+                      incoming().verified == existing().verified && // Cannot self-verify
+                      incoming().rating == existing().rating && // Cannot update own rating
+                      incoming().reviewCount == existing().reviewCount &&
+                      // Action: Update Skills/Info
+                      incoming().diff(existing()).affectedKeys().hasOnly(['category', 'bio', 'availability', 'hourlyRate', 'skills']);
+    }
+
+    match /serviceRequests/{requestId} {
+      allow read: if isSignedIn() && (
+        isOwner(existing().customerId) || 
+        (existing().providerId != null && isOwner(existing().providerId))
+      );
+
+      allow create: if isSignedIn() && isValidServiceRequest(incoming()) &&
+                      incoming().customerId == request.auth.uid &&
+                      incoming().status == 'PENDING' &&
+                      incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() && (
+        // Action: Customer cancels or updates description
+        (isOwner(existing().customerId) && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'location', 'scheduledAt', 'status'])) ||
+        // Action: Provider accepts or completes
+        (incoming().providerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'providerId']))
+      );
+    }
+  }
+}

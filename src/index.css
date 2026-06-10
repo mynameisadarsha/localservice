@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+  
+  --color-background: #FAF9F6;
+  --color-foreground: #3D3D3D;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #3D3D3D;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #3D3D3D;
+  --color-primary: #5A5A40;
+  --color-primary-foreground: #FAF9F6;
+  --color-secondary: #8C7A5B;
+  --color-secondary-foreground: #FAF9F6;
+  --color-muted: #E9E7E0;
+  --color-muted-foreground: #6B6B5E;
+  --color-accent: #E9E7E0;
+  --color-accent-foreground: #5A5A40;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+  --color-border: #E5E2D9;
+  --color-input: #E5E2D9;
+  --color-ring: #5A5A40;
+
+  --color-natural-cream: #FAF9F6;
+  --color-natural-moss: #5A5A40;
+  --color-natural-clay: #8C7A5B;
+  --color-natural-stone: #E5E2D9;
+  --color-natural-sand: #E9E7E0;
+  --color-natural-charcoal: #3D3D3D;
+  --color-natural-ink: #2C2C24;
+}
+
+:root {
+  --background: #FAF9F6;
+  --foreground: #3D3D3D;
+  --card: 0 0% 100%;
+  --card-foreground: #3D3D3D;
+  --popover: 0 0% 100%;
+  --popover-foreground: #3D3D3D;
+  --primary: #5A5A40;
+  --primary-foreground: #FAF9F6;
+  --secondary: #8C7A5B;
+  --secondary-foreground: #FAF9F6;
+  --muted: #E9E7E0;
+  --muted-foreground: #6B6B5E;
+  --accent: #E9E7E0;
+  --accent-foreground: #5A5A40;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: #E5E2D9;
+  --input: #E5E2D9;
+  --ring: #5A5A40;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  h1, h2, h3, h4, .font-serif {
+    @apply font-serif;
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Basic info for both customers and service providers",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "PROVIDER", "ADMIN"] },
+        "phoneNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "ServiceProvider": {
+      "title": "Service Provider Details",
+      "description": "Detailed info for people offering services",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "category": { "type": "string" },
+        "bio": { "type": "string" },
+        "availability": { "type": "string" },
+        "area": { "type": "string" },
+        "experience": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "hourlyRate": { "type": "number" },
+        "skills": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "category"]
+    },
+    "ServiceRequest": {
+      "title": "Service Request",
+      "description": "Requests made by users for specific services",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "providerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "COMPLETED", "CANCELLED"] },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerId", "category", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Main user profiles"
+    },
+    "/providers/{providerId}": {
+      "schema": "ServiceProvider",
+      "description": "Provider-specific metadata"
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": "ServiceRequest",
+      "description": "Bookings and requests"
+    }
+  }
+}
